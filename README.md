@@ -19,7 +19,8 @@ A C# template for Advent of Code–style contests. Every task is a standalone [.
 4. Write the solution in `tasks/1A/main.cs`
 5. Run the task
     - `script/run-task 1A` - runs all samples; if all of them pass, runs `main.in` and prints `RESULT`
-    - `script/run-task 1A --no-tests` - skips samples and runs only `main.in`
+    - `script/run-task 1A -s` (`--samples`) - runs only samples
+    - `script/run-task 1A -m` (`--main`) - runs only `main.in`
 
 ```
 === 1A
@@ -37,17 +38,15 @@ Solver.Run(Solve);
 
 static string Solve(Input input)
 {
-    var numbers = input.As<long>();
+    var numbers = input.EachLineAs<long>();
     return numbers.Sum().ToString();
 }
 ```
 
-- `Solve` receives `Input` and returns the answer as a `string`. A lambda works too: `Solver.Run(input => ...)`.
-- Helper methods, records and classes can be declared below `Solve`.
-- NuGet packages can be added to a single task with a directive, e.g. `#:package Microsoft.Z3@4.15.4`.
-- `Solver.Run` finds input files next to `main.cs`, so the task can be run from any directory.
-- `Runner/*.cs` are compiled directly into every task via `Directory.Build.props`, so there is nothing to build separately and "Go to Definition" opens real sources.
-- Keep the `#:sdk Microsoft.NET.Sdk` line: without any `#:` directive the C# extension doesn't recognize `main.cs` as a file-based app and shows no errors/IntelliSense for it.
+- `Solve` gets the input and returns the answer as a `string`.
+- Put helper methods, records and classes below `Solve`.
+- Add NuGet packages per task: `#:package Microsoft.Z3@4.15.4`.
+- Keep the `#:sdk Microsoft.NET.Sdk` line, otherwise VS Code shows no IntelliSense for the file.
 
 ## Input helpers
 
@@ -55,10 +54,10 @@ static string Solve(Input input)
 
 | Helper | Example |
 |---|---|
-| `input.Lines`, `input[i]`, `input.Count`, `foreach`, LINQ | `input.Sum(line => line.Int())` |
+| `input.Lines`, `input[i]`, `input.LineCount`, `foreach`, LINQ | `input.Sum(line => line.As<int>())` |
 | `input.Text` | the whole input as a single string |
-| `input.As<T>()` | `"10\n20"` → `[10, 20]` (every line is a single value) |
-| `input.Rows<T>(separators?)` | `"1 2\n3 4"` → `[[1, 2], [3, 4]]` |
+| `input.EachLineAs<T>()` | `"10\n20"` → `[10, 20]` (every line is a single value) |
+| `input.EachLineTokens<T>(separators?)` | `"1 2\n3 4"` → `[[1, 2], [3, 4]]` |
 | `input.Blocks()` | sections separated by blank lines, each is an `Input` |
 | `input.Grid()` | `char[][]`, `grid[row][col]` |
 
@@ -66,18 +65,17 @@ String extensions (`T` is any `IParsable<T>`: `int`, `long`, `double`, `string`,
 
 | Helper | Example |
 |---|---|
-| `s.As<T>()`, `s.Int()`, `s.Long()`, `s.Double()` | `" 42 ".Int()` → `42` |
+| `s.As<T>()` | `" 42 ".As<int>()` → `42` |
 | `s.Tokens(separators?)` | `"a  b"` → `["a", "b"]` (whitespace by default) |
-| `s.Tokens<T>(separators?)`, `s.Ints()`, `s.Longs()`, `s.Doubles()` | `"1,2,3".Ints(',')` → `[1, 2, 3]` |
-| `s.Numbers()`, `s.Numbers<T>()` | `"p=3,-4 range 5-7"` → `[3, -4, 5, 7]` (all numbers in any text) |
+| `s.Tokens<T>(separators?)` | `"1,2,3".Tokens<int>(',')` → `[1, 2, 3]` |
 
 ## VS Code
 
 Open any file of a task (`main.cs`, `main.in`, `sample_1.out`, ...) and:
 
 - `Cmd+Shift+B` - **Run current task** (samples + `main.in`)
-- `Terminal → Run Task... → Run current task (no tests)` - only `main.in`
-- `F5` - **Debug current task** (or **Debug current task (no tests)** in the Run and Debug panel). Exceptions are not caught under the debugger, so it stops right where they are thrown.
+- `Terminal → Run Task... → Run samples / Run main` - only samples / only `main.in`
+- `F5` - debug the current task: pick **Debug samples** or **Debug main** in the Run and Debug panel. The debugger stops right where an exception is thrown.
 
 ## Structure
 

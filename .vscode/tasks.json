@@ -12,11 +12,21 @@
       "problemMatcher": "$msCompile"
     },
     {
-      "label": "Run current task (no tests)",
+      "label": "Run samples",
+      "detail": "Only samples for the task of the active file",
+      "type": "shell",
+      "command": "${workspaceFolder}/script/run-task",
+      "args": ["${fileDirname}", "--samples"],
+      "group": "build",
+      "presentation": { "panel": "dedicated", "clear": true, "showReuseMessage": false },
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "Run main",
       "detail": "Only main.in for the task of the active file",
       "type": "shell",
       "command": "${workspaceFolder}/script/run-task",
-      "args": ["${fileDirname}", "--no-tests"],
+      "args": ["${fileDirname}", "--main"],
       "group": "build",
       "presentation": { "panel": "dedicated", "clear": true, "showReuseMessage": false },
       "problemMatcher": "$msCompile"

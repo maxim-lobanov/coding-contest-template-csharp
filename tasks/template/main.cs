@@ -4,6 +4,6 @@ Solver.Run(Solve);
 
 static string Solve(Input input)
 {
-    var numbers = input.As<long>();
+    var numbers = input.EachLineAs<long>();
     return numbers.Sum().ToString();
 }

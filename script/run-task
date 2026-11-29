@@ -5,18 +5,20 @@ set -e
 usage() {
     cat << EOF
 
-Usage: script/run-task [TASK_NAME] [--no-tests]
+Usage: script/run-task [TASK_NAME] [-s | -m]
 
-Run the task solution on all samples (sample_N.in / sample_N.out) and then on main.in.
+Run the task solution on all samples (sample_N.in / sample_N.out) and, if all of them pass, on main.in.
 
 Arguments:
   TASK_NAME    Task name ("1A"), path relative to repo ("tasks/1A") or absolute path.
                If omitted, uses the current working directory.
-  --no-tests   Skip samples and run only main.in
+  -s, --samples  Run only samples
+  -m, --main     Run only main.in
 
 Examples:
   script/run-task 1A
-  script/run-task 1A --no-tests
+  script/run-task 1A -s
+  script/run-task 1A -m
   script/run-task              # from inside tasks/1A
 
 EOF
@@ -31,8 +33,12 @@ while [ $# -gt 0 ]; do
             usage
             exit 0
             ;;
-        --no-tests)
-            APP_ARGS+=("$1")
+        -s|--samples)
+            APP_ARGS+=("--samples")
+            shift
+            ;;
+        -m|--main)
+            APP_ARGS+=("--main")
             shift
             ;;
         -*)

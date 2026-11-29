@@ -5,11 +5,13 @@ namespace Contest;
 
 public static class Solver
 {
-    private const string NoTestsFlag = "--no-tests";
+    private const string SamplesFlag = "--samples";
+    private const string MainFlag = "--main";
 
     /// <summary>
-    /// Runs the solution on every sample_N.in (comparing with sample_N.out) and then on main.in.
-    /// Files are looked up next to the calling main.cs. Pass --no-tests to skip samples.
+    /// Runs the solution on every sample_N.in (comparing with sample_N.out) and, if all of them pass, on main.in.
+    /// Files are looked up next to the calling main.cs.
+    /// Pass --samples to run only samples or --main to run only main.in.
     /// </summary>
     public static void Run(Func<Input, string> solve, [CallerFilePath] string callerFilePath = "")
     {
@@ -17,28 +19,27 @@ public static class Solver
             ?? throw new InvalidOperationException($"Cannot detect task directory from '{callerFilePath}'");
 
         var args = Environment.GetCommandLineArgs().Skip(1).ToArray();
-        var unknownArgs = args.Where(arg => arg != NoTestsFlag).ToArray();
+        var unknownArgs = args.Where(arg => arg != SamplesFlag && arg != MainFlag).ToArray();
         if (unknownArgs.Length > 0)
         {
-            Print(Color.Red, $"Unknown arguments: {string.Join(' ', unknownArgs)}. Supported: {NoTestsFlag}");
+            Print(Color.Red, $"Unknown arguments: {string.Join(' ', unknownArgs)}. Supported: {SamplesFlag}, {MainFlag}");
             Environment.ExitCode = 1;
             return;
         }
+
+        // No flags means running both
+        var runSamples = args.Contains(SamplesFlag) || !args.Contains(MainFlag);
+        var runMain = args.Contains(MainFlag) || !args.Contains(SamplesFlag);
 
         Print(Color.Cyan, $"=== {Path.GetFileName(taskDir)}");
 
-        var skipTests = args.Contains(NoTestsFlag);
-        if (skipTests)
-        {
-            Print(Color.Yellow, "  SKIP    samples (--no-tests)");
-        }
-        else if (!RunSamples(solve, taskDir))
+        if (runSamples && !RunSamples(solve, taskDir))
         {
             Environment.ExitCode = 1;
             return;
         }
 
-        if (!RunMain(solve, taskDir))
+        if (runMain && !RunMain(solve, taskDir))
         {
             Environment.ExitCode = 1;
         }
@@ -104,7 +105,7 @@ public static class Solver
         }
 
         var input = new Input(File.ReadAllText(mainPath));
-        if (input.Count == 0)
+        if (input.LineCount == 0)
         {
             Print(Color.Red, "  ERROR   main.in is empty");
             return false;

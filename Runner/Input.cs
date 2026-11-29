@@ -34,15 +34,17 @@ public sealed class Input : IReadOnlyList<string>
 
     public string Text => string.Join('\n', Lines);
 
-    public int Count => Lines.Length;
+    public int LineCount => Lines.Length;
+
+    int IReadOnlyCollection<string>.Count => LineCount;
 
     public string this[int index] => Lines[index];
 
     /// <summary>Parses every line as a single value: "10\n20" → [10, 20].</summary>
-    public T[] As<T>() where T : IParsable<T> => Lines.Select(line => line.As<T>()).ToArray();
+    public T[] EachLineAs<T>() where T : IParsable<T> => Lines.Select(line => line.As<T>()).ToArray();
 
     /// <summary>Parses every line as an array of tokens: "1 2\n3 4" → [[1, 2], [3, 4]].</summary>
-    public T[][] Rows<T>(params char[] separators) where T : IParsable<T> =>
+    public T[][] EachLineTokens<T>(params char[] separators) where T : IParsable<T> =>
         Lines.Select(line => line.Tokens<T>(separators)).ToArray();
 
     /// <summary>Splits input into sections separated by one or more blank lines.</summary>

@@ -2,26 +2,24 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Debug current task",
+      "name": "Debug main",
       "type": "coreclr",
       "request": "launch",
       "preLaunchTask": "Build current task for debugging",
       "program": "${workspaceFolder}/.debug/${fileDirnameBasename}/main.dll",
-      "args": [],
+      "args": ["--main"],
       "cwd": "${fileDirname}",
-      "console": "internalConsole",
-      "stopAtEntry": false
+      "console": "internalConsole"
     },
     {
-      "name": "Debug current task (no tests)",
+      "name": "Debug samples",
       "type": "coreclr",
       "request": "launch",
       "preLaunchTask": "Build current task for debugging",
       "program": "${workspaceFolder}/.debug/${fileDirnameBasename}/main.dll",
-      "args": ["--no-tests"],
+      "args": ["--samples"],
       "cwd": "${fileDirname}",
-      "console": "internalConsole",
-      "stopAtEntry": false
+      "console": "internalConsole"
     }
   ]
 }
