@@ -27,34 +27,13 @@ EOF
 TASK=""
 APP_ARGS=()
 
-while [ $# -gt 0 ]; do
-    case "$1" in
-        -h|--help)
-            usage
-            exit 0
-            ;;
-        -s|--samples)
-            APP_ARGS+=("--samples")
-            shift
-            ;;
-        -m|--main)
-            APP_ARGS+=("--main")
-            shift
-            ;;
-        -*)
-            echo "ERROR: Unknown option: $1"
-            usage
-            exit 1
-            ;;
-        *)
-            if [ -n "$TASK" ]; then
-                echo "ERROR: Multiple task names provided"
-                usage
-                exit 1
-            fi
-            TASK="$1"
-            shift
-            ;;
+for arg in "$@"; do
+    case "$arg" in
+        -h|--help)    usage; exit 0 ;;
+        -s|--samples) APP_ARGS+=("--samples") ;;
+        -m|--main)    APP_ARGS+=("--main") ;;
+        -*)           echo "ERROR: Unknown option: $arg"; usage; exit 1 ;;
+        *)            TASK="$arg" ;;
     esac
 done
 
