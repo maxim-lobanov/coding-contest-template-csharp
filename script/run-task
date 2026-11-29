@@ -1,0 +1,79 @@
+#!/bin/bash
+
+set -e
+
+usage() {
+    cat << EOF
+
+Usage: script/run-task [TASK_NAME] [--no-tests]
+
+Run the task solution on all samples (sample_N.in / sample_N.out) and then on main.in.
+
+Arguments:
+  TASK_NAME    Task name ("1A"), path relative to repo ("tasks/1A") or absolute path.
+               If omitted, uses the current working directory.
+  --no-tests   Skip samples and run only main.in
+
+Examples:
+  script/run-task 1A
+  script/run-task 1A --no-tests
+  script/run-task              # from inside tasks/1A
+
+EOF
+}
+
+TASK=""
+APP_ARGS=()
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        -h|--help)
+            usage
+            exit 0
+            ;;
+        --no-tests)
+            APP_ARGS+=("$1")
+            shift
+            ;;
+        -*)
+            echo "ERROR: Unknown option: $1"
+            usage
+            exit 1
+            ;;
+        *)
+            if [ -n "$TASK" ]; then
+                echo "ERROR: Multiple task names provided"
+                usage
+                exit 1
+            fi
+            TASK="$1"
+            shift
+            ;;
+    esac
+done
+
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && cd .. && pwd)"
+TASKS_ROOT="$REPO_ROOT/tasks"
+
+if [ -z "$TASK" ]; then
+    SOLUTION_DIR="$(pwd)"
+    if [[ ! "$SOLUTION_DIR" =~ ^"$TASKS_ROOT"/ ]]; then
+        echo "ERROR: Current directory must be under $TASKS_ROOT"
+        usage
+        exit 1
+    fi
+elif [[ "$TASK" = /* ]]; then
+    SOLUTION_DIR="$TASK"
+else
+    SOLUTION_DIR="$TASKS_ROOT/${TASK#tasks/}"
+fi
+SOLUTION_DIR="${SOLUTION_DIR%/}"
+
+if [ ! -f "$SOLUTION_DIR/main.cs" ]; then
+    echo "ERROR: main.cs not found in $SOLUTION_DIR"
+    usage
+    exit 1
+fi
+
+# --no-cache: the run cache tracks only main.cs, so without it edits in Runner/*.cs would be ignored
+exec dotnet run "$SOLUTION_DIR/main.cs" --no-cache -- "${APP_ARGS[@]}"

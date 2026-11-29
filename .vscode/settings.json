@@ -1,3 +1,8 @@
 {
-	"editor.insertSpaces": true
+	"editor.insertSpaces": true,
+	"files.exclude": {
+		"**/bin": true,
+		"**/obj": true,
+		".debug": true
+	}
 }

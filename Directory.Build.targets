@@ -1,0 +1,8 @@
+<Project>
+
+  <PropertyGroup>
+    <!-- File-based apps enable Native AOT by default; it is useless here and only slows down builds -->
+    <PublishAot>false</PublishAot>
+  </PropertyGroup>
+
+</Project>

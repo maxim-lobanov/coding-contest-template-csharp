@@ -1,0 +1,43 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Run current task",
+      "detail": "Samples + main.in for the task of the active file (Cmd+Shift+B)",
+      "type": "shell",
+      "command": "${workspaceFolder}/script/run-task",
+      "args": ["${fileDirname}"],
+      "group": { "kind": "build", "isDefault": true },
+      "presentation": { "panel": "dedicated", "clear": true, "showReuseMessage": false },
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "Run current task (no tests)",
+      "detail": "Only main.in for the task of the active file",
+      "type": "shell",
+      "command": "${workspaceFolder}/script/run-task",
+      "args": ["${fileDirname}", "--no-tests"],
+      "group": "build",
+      "presentation": { "panel": "dedicated", "clear": true, "showReuseMessage": false },
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "Build current task for debugging",
+      "type": "process",
+      "command": "dotnet",
+      "args": [
+        "build",
+        "${fileDirname}/main.cs",
+        "--configuration",
+        "Debug",
+        "--output",
+        "${workspaceFolder}/.debug/${fileDirnameBasename}",
+        "--nologo",
+        "--verbosity",
+        "quiet"
+      ],
+      "presentation": { "reveal": "silent", "clear": true },
+      "problemMatcher": "$msCompile"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+<Project>
+
+  <PropertyGroup>
+    <!-- Parse and print numbers the same way regardless of the OS locale (e.g. "1.5", not "1,5") -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="Contest" />
+    <Using Include="System.Text" />
+    <Using Include="System.Text.RegularExpressions" />
+  </ItemGroup>
+
+  <!--
+    Compile Runner sources directly into every task (instead of `#:project ../../Runner`),
+    so the IDE works with real sources: no prebuilt Runner.dll and "Go to Definition" opens Runner/*.cs
+  -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'Runner'">
+    <Compile Include="$(MSBuildThisFileDirectory)Runner/*.cs" />
+  </ItemGroup>
+
+</Project>
