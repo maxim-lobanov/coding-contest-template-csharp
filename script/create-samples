@@ -1,0 +1,86 @@
+#!/bin/bash
+
+set -e
+
+usage() {
+    cat << EOF
+
+Usage: script/create-samples TASK_NAME COUNT
+
+Ensure the task has samples sample_1 .. sample_COUNT: creates empty sample_N.in / sample_N.out files
+that are missing. Existing files are never overwritten.
+
+Arguments:
+  TASK_NAME    Task name ("1A") or path relative to repo ("tasks/1A")
+  COUNT        Total number of samples the task should have
+
+Examples:
+  script/create-samples 1A 3    # sample_1 exists -> creates sample_2 and sample_3
+
+EOF
+}
+
+TASK=""
+COUNT=""
+
+for arg in "$@"; do
+    case "$arg" in
+        -h|--help) usage; exit 0 ;;
+        -*)        echo "ERROR: Unknown option: $arg"; usage; exit 1 ;;
+        *)
+            if [ -z "$TASK" ]; then
+                TASK="$arg"
+            elif [ -z "$COUNT" ]; then
+                COUNT="$arg"
+            else
+                echo "ERROR: Too many arguments"
+                usage
+                exit 1
+            fi
+            ;;
+    esac
+done
+
+if [ -z "$TASK" ] || [ -z "$COUNT" ]; then
+    echo "ERROR: Task name and count are required"
+    usage
+    exit 1
+fi
+
+if [[ "$TASK" = /* ]]; then
+    echo "ERROR: Absolute task paths are not supported: $TASK"
+    exit 1
+fi
+
+if [[ ! "$COUNT" =~ ^[1-9][0-9]*$ ]]; then
+    echo "ERROR: COUNT must be a positive integer: $COUNT"
+    usage
+    exit 1
+fi
+
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && cd .. && pwd)"
+TASKS_ROOT="$REPO_ROOT/tasks"
+
+TASK_DIR="$TASKS_ROOT/${TASK#tasks/}"
+TASK_DIR="${TASK_DIR%/}"
+
+if [ ! -d "$TASK_DIR" ]; then
+    echo "ERROR: Task not found: $TASK_DIR"
+    exit 1
+fi
+
+CREATED=0
+for ((i = 1; i <= COUNT; i++)); do
+    for ext in in out; do
+        FILE="$TASK_DIR/sample_$i.$ext"
+        if [ ! -e "$FILE" ]; then
+            touch "$FILE"
+            echo "Created: $FILE"
+            CREATED=$((CREATED + 1))
+        fi
+    done
+done
+
+if [ "$CREATED" -eq 0 ]; then
+    echo "Nothing to create: samples 1..$COUNT already exist in $TASK_DIR"
+fi

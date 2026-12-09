@@ -15,6 +15,7 @@ A C# template for Advent of Code–style contests. Every task is a standalone [.
 2. Put your puzzle input to `main.in`
 3. Put samples to `sample_1.in` and expected answer to `sample_1.out`
     - Add more samples if necessary: `sample_2.in / sample_2.out`, ..., `sample_N.in / sample_N.out`
+    - `script/create-samples 1A 3` - creates the missing empty files so that `tasks/1A` has samples 1..3 (existing files are kept)
     - A sample without `.out` (or with an empty `.out`) is skipped
 4. Write the solution in `tasks/1A/main.cs`
 5. Run the task
@@ -68,6 +69,16 @@ String extensions (`T` is any `IParsable<T>`: `int`, `long`, `double`, `string`,
 | `s.As<T>()` | `" 42 ".As<int>()` → `42` |
 | `s.Tokens(separators?)` | `"a  b"` → `["a", "b"]` (whitespace by default) |
 | `s.Tokens<T>(separators?)` | `"1,2,3".Tokens<int>(',')` → `[1, 2, 3]` |
+
+## Debug output
+
+The `DebugOutput` helpers write to standard output. The runner still checks the string returned by `Solve`.
+
+| Helper | Example |
+|---|---|
+| `DebugOutput.PrintSequence(values)` | `DebugOutput.PrintSequence(path)` → `[2, 4, 6]` |
+| `DebugOutput.PrintGrid(grid)` | `DebugOutput.PrintGrid(input.Grid())` prints each row without separators, preserving spaces |
+| `DebugOutput.PrintMatrix(matrix)` | `DebugOutput.PrintMatrix(distances)` prints comma-separated values in each row, with `[` and `]` on their own lines |
 
 ## VS Code
 
