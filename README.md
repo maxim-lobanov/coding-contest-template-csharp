@@ -70,6 +70,16 @@ String extensions (`T` is any `IParsable<T>`: `int`, `long`, `double`, `string`,
 | `s.Tokens(separators?)` | `"a  b"` → `["a", "b"]` (whitespace by default) |
 | `s.Tokens<T>(separators?)` | `"1,2,3".Tokens<int>(',')` → `[1, 2, 3]` |
 
+## Debug output
+
+The `DebugOutput` helpers write to standard output. The runner still checks the string returned by `Solve`.
+
+| Helper | Example |
+|---|---|
+| `DebugOutput.PrintSequence(values)` | `DebugOutput.PrintSequence(path)` → `[2, 4, 6]` |
+| `DebugOutput.PrintGrid(grid)` | `DebugOutput.PrintGrid(input.Grid())` prints each row without separators, preserving spaces |
+| `DebugOutput.PrintMatrix(matrix)` | `DebugOutput.PrintMatrix(distances)` prints comma-separated values in each row, with `[` and `]` on their own lines |
+
 ## VS Code
 
 Open any file of a task (`main.cs`, `main.in`, `sample_1.out`, ...) and:
