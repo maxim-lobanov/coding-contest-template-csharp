@@ -16,71 +16,102 @@ static string Solve(Input input)
 
 static int SolveArea(char[][] grid)
 {
-    var queue = new Queue<Point>();
-    var visited = grid.Select(a => a.Select(b => -1).ToArray()).ToArray();
-    var finishPoints = new List<Point>();
+    var queue = new Queue<AllRobotsPositions>();
+    var visited = new Dictionary<AllRobotsPositions, int>();
 
     int n = grid.Length;
     int m = grid[0].Length;
     
+    var startPoints = new List<Point>();
     for (int y = 0; y < n; y++)
     {
         for (int x = 0; x < m; x++)
         {
             if (grid[y][x] == '@')
             {
-                visited[y][x] = 0;
-                queue.Enqueue(new Point(x, y));
-            }
-            else if (grid[y][x] == 'S')
-            {
-                finishPoints.Add(new Point(x, y));   
+                startPoints.Add(new Point(x, y));
             }
         }
     }
+    var startPosition = new AllRobotsPositions(startPoints.ToArray());
+    queue.Enqueue(startPosition);
+    visited[startPosition] = 0;
 
     while (queue.Count > 0)
     {
-        var cur = queue.Dequeue();
+        var currentPos = queue.Dequeue();
 
-        var nextPoints = new Point[]
+        if (IsEndPosition(grid, currentPos))
         {
-            new (cur.X - 1, cur.Y),
-            new (cur.X + 1, cur.Y),
-            new (cur.X, cur.Y - 1),
-            new (cur.X, cur.Y + 1)
-        };
-        foreach (var nextPoint in nextPoints)
+            return visited[currentPos];
+        }
+
+        foreach (var nextPos in GetNextPositions(grid, currentPos))
         {
-            if (nextPoint.X < 0 || nextPoint.X >= m || nextPoint.Y < 0 || nextPoint.Y >= n)
+            if (visited.ContainsKey(nextPos))
             {
                 continue;
             }
 
-            if (grid[nextPoint.Y][nextPoint.X] == '#')
-            {
-                continue;
-            }
-
-            if (visited[nextPoint.Y][nextPoint.X] == -1)
-            {
-                visited[nextPoint.Y][nextPoint.X] = visited[cur.Y][cur.X] + 1;
-                queue.Enqueue(nextPoint);
-            }
+            visited.Add(nextPos, visited[currentPos] + 1);
+            queue.Enqueue(nextPos);
         }
     }
 
-    int result = 0;
-    foreach (var finishPoint in finishPoints)
+    return 0;
+}
+
+static IEnumerable<AllRobotsPositions> GetNextPositions(char[][] grid, AllRobotsPositions current)
+{
+    int robotsCount = current.Points.Length;
+    var potentialShifts = new Point[]
     {
-        if (visited[finishPoint.Y][finishPoint.X] == -1)
+        new (-1, 0),
+        new (1, 0),
+        new (0, -1),
+        new (0, 1)
+    };
+
+    foreach (var shift in potentialShifts)
+    {
+        var newPosition = new Point[robotsCount];
+        for (int i = 0; i < robotsCount; i++)
         {
-            throw new Exception("S is not visited");
+            if (grid[current.Points[i].Y + shift.Y][current.Points[i].X + shift.X] != '#')
+            {
+                newPosition[i] = new Point(current.Points[i].X + shift.X, current.Points[i].Y + shift.Y);
+            }
+            else
+            {
+                newPosition[i] = new Point(current.Points[i].X, current.Points[i].Y);
+            }
         }
-        result += visited[finishPoint.Y][finishPoint.X];
+        yield return new AllRobotsPositions(newPosition);
+    }
+}
+
+static bool IsEndPosition(char[][] grid, AllRobotsPositions current)
+{
+    foreach (var point in current.Points)
+    {
+        if (grid[point.Y][point.X] != 'S')
+        {
+            return false;
+        }
     }
 
-    return result;
+    return true;
 }
 
 record Point(int X, int Y);
+
+sealed record AllRobotsPositions(Point[] Points)
+{
+    private readonly int hash =
+        Points.Aggregate(17, (h, p) => unchecked(h * 31 + p.GetHashCode()));
+
+    public bool Equals(AllRobotsPositions? other) =>
+        other is not null && Points.SequenceEqual(other.Points);
+
+    public override int GetHashCode() => hash;
+}
