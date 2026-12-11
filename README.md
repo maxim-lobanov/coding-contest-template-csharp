@@ -1,10 +1,10 @@
 # coding-contest-template-csharp
 
-A C# template for Advent of Code–style contests. Every task is a standalone [.NET 10 file-based app](https://learn.microsoft.com/dotnet/core/sdk/file-based-apps): a single `main.cs` with your solution plus input files next to it. No project files per task, no boilerplate.
+A C# template for Advent of Code–style contests. Every task is a standalone [.NET 11 file-based app](https://learn.microsoft.com/dotnet/core/sdk/file-based-apps): a single `main.cs` with your solution plus input files next to it. No project files per task, no boilerplate.
 
 ## Requirements
 
-- .NET SDK 10+
+- .NET SDK 11+
 - VS Code with the [C#](https://marketplace.visualstudio.com/items?itemName=ms-dotnettools.csharp) extension (recommended automatically when you open the folder)
 
 ## Quick Start
