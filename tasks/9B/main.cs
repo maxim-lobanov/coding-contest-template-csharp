@@ -1,351 +1,185 @@
 #:sdk Microsoft.NET.Sdk
 
-using System.Runtime.CompilerServices;
-
 Solver.Run(Solve);
 
 static string Solve(Input input)
 {
-    var initialGrid = input.Grid();
-
-    FillConfirmedPoints(initialGrid);
-
-    var foundGrids = new List<char[][]>();
-    
-    void TryFillFullGrid(char[][] grid)
-    {
-        var (allVisited, firstUnknownCell) = FindFirstUnknownCell(grid);
-        if (allVisited)
-        {
-            foundGrids.Add(grid);
-            return;
-        }
-        if (firstUnknownCell == null)
-        {
-            return;
-        }
-
-        foreach (var candidateSym in GetPotentialCandidates(grid, firstUnknownCell))
-        {
-            var candidateGrid = CloneGrid(grid);
-            candidateGrid[firstUnknownCell.Y][firstUnknownCell.X] = candidateSym;
-            FillConfirmedPoints(candidateGrid);
-            TryFillFullGrid(candidateGrid);
-        }
-    }
-
-    TryFillFullGrid(initialGrid);
-
-    Console.WriteLine($"Found grids: {foundGrids.Count}");
-    if (true)
-    {
-        for (int i = 0; i < foundGrids.Count; i++)
-        {
-            DebugOutput.PrintGrid(foundGrids[i], label: $"Grid {i}");
-        }
-    }
-
-    return CalculateGridScore(foundGrids[0]).ToString();
-}
-
-static void FillConfirmedPoints(char[][] grid)
-{
+    var grid = input.Grid();
     int n = grid.Length;
     int m = grid[0].Length;
 
-    List<Point> GetFreeCellsAround(Point p)
+    // up, right, down, left
+    var directions = new Point[] { new(0, -1), new(1, 0), new(0, 1), new(-1, 0) };
+    var shapes = new Dictionary<char, int[]>
     {
-        var potentialCells = new List<Point>()
-        {
-            new(p.X - 1, p.Y),
-            new(p.X + 1, p.Y),
-            new(p.X, p.Y - 1),
-            new(p.X, p.Y + 1)
-        };
-        return potentialCells.Where(p => p.X >= 0 && p.X < m && p.Y >= 0 && p.Y < n).Where(p => grid[p.Y][p.X] == '.').ToList();
-    }
-
-    var potentialStartPoints = new List<Point>()
-    {
-        new(0, 0),
-        new(0, n - 1),
-        new(m - 1, 0),
-        new(m - 1, n - 1)
+        ['|'] = [0, 2],
+        ['-'] = [1, 3],
+        ['F'] = [1, 2],
+        ['7'] = [2, 3],
+        ['L'] = [0, 1],
+        ['J'] = [0, 3],
     };
-    for (int y = 0; y < grid.Length; y++)
+
+    // links[y][x][d]: 0 = unknown, 1 = connected, -1 = not connected
+    var links = grid.Select(row => row.Select(_ => new int[4]).ToArray()).ToArray();
+    bool changed = false;
+
+    bool IsInside(Point p) => p.X >= 0 && p.X < m && p.Y >= 0 && p.Y < n;
+
+    Point Move(Point p, int d) => new(p.X + directions[d].X, p.Y + directions[d].Y);
+
+    int CountLinks(Point p, int value) => links[p.Y][p.X].Count(l => l == value);
+
+    void SetLink(Point p, int d, int value)
     {
-        for (int x = 0; x < grid[0].Length; x++)
+        if (links[p.Y][p.X][d] != 0)
         {
-            if (grid[y][x] != '.')
+            return;
+        }
+
+        links[p.Y][p.X][d] = value;
+        var next = Move(p, d);
+        if (IsInside(next))
+        {
+            links[next.Y][next.X][(d + 2) % 4] = value;
+        }
+        changed = true;
+    }
+
+    (Point, int) FindTraceEnd(Point start)
+    {
+        var cur = start;
+        int from = -1;
+        int length = 1;
+        while (true)
+        {
+            int d = Enumerable.Range(0, 4).FirstOrDefault(d => d != from && links[cur.Y][cur.X][d] == 1, -1);
+            if (d == -1)
             {
-                foreach (var next in GetFreeCellsAround(new Point(x, y)))
-                {
-                    potentialStartPoints.Add(next);
-                }
+                return (cur, length);
             }
+
+            cur = Move(cur, d);
+            from = (d + 2) % 4;
+            length++;
         }
     }
 
-    var queue = new Queue<Point>(potentialStartPoints.Distinct());
-    while (queue.Count > 0)
+    int GetScore(Point p)
     {
-        var cur = queue.Dequeue();
-        if (grid[cur.Y][cur.X] == '.')
+        int baseScore = grid[p.Y][p.X] switch
         {
-            if (GetCandidate(grid, cur) is char candidate)
-            {
-                grid[cur.Y][cur.X] = candidate;
-                foreach (var next in GetFreeCellsAround(cur))
-                {
-                    queue.Enqueue(next);
-                }
-            }
-        }
-    }
-}
+            '|' => 2,
+            '-' => 3,
+            'F' => 5,
+            '7' => 7,
+            'L' => 11,
+            'J' => 13,
+            _ => 0
+        };
 
-static (bool, Point?) FindFirstUnknownCell(char[][] grid)
-{
-    if (grid[0][0] != 'F')
-    {
-        throw new Exception("No start point");
+        return baseScore * (1 + p.Y + p.X * 1000);
     }
 
-    var visited = new HashSet<Point>();
-    visited.Add(new Point(0, 0));
-    visited.Add(new Point(1, 0));
-
-    var prev = new Point(0, 0);
-    var cur = new Point(1, 0);
-    Point? firstEmptyCellOnPath = null;
-
-    while (true)
+    int traceCells = 0;
+    for (int y = 0; y < n; y++)
     {
-        var next = GetNextPoint(grid, cur, prev);
-        if (next == null)
+        for (int x = 0; x < m; x++)
         {
-            return (false, null);
-        }
-
-        if (grid[next.Y][next.X] == '.')
-        {
-            firstEmptyCellOnPath = next;
-            break;
-        }
-        if (next.X == 0 && next.Y == 0)
-        {
-            break;
-        }
-
-        visited.Add(next);
-        prev = cur;
-        cur = next;
-    }
-
-    bool allVisited = true;
-    for (int y = 0; y < grid.Length; y++)
-    {
-        for (int x = 0; x < grid[0].Length; x++)
-        {
+            var p = new Point(x, y);
             if (grid[y][x] != '#')
             {
-                if (!visited.Contains(new Point(x, y)))
+                traceCells++;
+            }
+
+            for (int d = 0; d < 4; d++)
+            {
+                var next = Move(p, d);
+                if (grid[y][x] == '#' || !IsInside(next) || grid[next.Y][next.X] == '#')
                 {
-                    allVisited = false;
+                    SetLink(p, d, -1);
+                }
+                else if (shapes.TryGetValue(grid[y][x], out var shapeDirections))
+                {
+                    SetLink(p, d, shapeDirections.Contains(d) ? 1 : -1);
                 }
             }
         }
     }
 
+    do
+    {
+        changed = false;
 
-    return (allVisited, firstEmptyCellOnPath);
-}
-
-static Point? GetNextPoint(char[][] grid, Point cur, Point prev)
-{
-    char pipe = grid[cur.Y][cur.X];
-    int dx = prev.X - cur.X;
-    int dy = prev.Y - cur.Y;
-
-    return (pipe, dx, dy) switch
-    {
-        ('-', -1,  0) => new(cur.X + 1, cur.Y),
-        ('-',  1,  0) => new(cur.X - 1, cur.Y),
-        ('|',  0, -1) => new(cur.X, cur.Y + 1),
-        ('|',  0,  1) => new(cur.X, cur.Y - 1),
-
-        ('F',  1,  0) => new(cur.X, cur.Y + 1), // right -> down
-        ('F',  0,  1) => new(cur.X + 1, cur.Y), // down -> right
-        ('7', -1,  0) => new(cur.X, cur.Y + 1), // left -> down
-        ('7',  0,  1) => new(cur.X - 1, cur.Y), // down -> left
-        ('L',  0, -1) => new(cur.X + 1, cur.Y), // up -> right
-        ('L',  1,  0) => new(cur.X, cur.Y - 1), // right -> up
-        ('J',  0, -1) => new(cur.X - 1, cur.Y), // up -> left
-        ('J', -1,  0) => new(cur.X, cur.Y - 1), // left -> up
-
-        _ => null
-    };
-}
-
-static char? GetCandidate(char[][] grid, Point p)
-{
-    char GetCell(int x, int y) => (y < 0 || y >= grid.Length || x < 0 || x >= grid[0].Length) ? '#' : grid[y][x];
-
-    if (grid[p.Y][p.X] != '.')
-    {
-        return null;
-    }
-
-    // possible symbols: '#', '.', '|', '-', 'F', '7', 'L', 'J'
-
-    char left = GetCell(p.X - 1, p.Y);
-    char right = GetCell(p.X + 1, p.Y);
-    char top = GetCell(p.X, p.Y - 1);
-    char bottom = GetCell(p.X, p.Y + 1);
-
-    bool canGoLeft = left == '.' || left == '-' || left == 'F' || left == 'L';
-    bool shouldGoLeft = left == '-' || left == 'F' || left == 'L';
-    bool canGoRight = right == '.' || right == '-' || right == '7' || right == 'J';
-    bool shouldGoRight = right == '-' || right == '7' || right == 'J';
-    bool canGoTop = top == '.' || top == '|' || top == 'F' || top == '7';
-    bool shouldGoTop = top == '|' || top == 'F' || top == '7';
-    bool canGoBottom = bottom == '.' || bottom == '|' || bottom == 'L' || bottom == 'J';
-    bool shouldGoBottom = bottom == '|' || bottom == 'L' || bottom == 'J';
-
-
-    if (!canGoTop && !canGoBottom)
-    {
-        return '-';
-    }
-    if (!canGoLeft && !canGoRight)
-    {
-        return '|';
-    }
-    if (!canGoLeft && !canGoTop)
-    {
-        return 'F';
-    }
-    if (!canGoRight && !canGoTop)
-    {
-        return '7';
-    }
-    if (!canGoLeft && !canGoBottom)
-    {
-        return 'L';
-    }
-    if (!canGoRight && !canGoBottom)
-    {
-        return 'J';
-    }
-    
-    if (shouldGoLeft && shouldGoRight)
-    {
-        return '-';
-    }
-    if (shouldGoTop && shouldGoBottom)
-    {
-        return '|';
-    }
-    if (shouldGoBottom && shouldGoRight)
-    {
-        return 'F';
-    }
-    if (shouldGoBottom && shouldGoLeft)
-    {
-        return '7';
-    }
-    if (shouldGoTop && shouldGoRight)
-    {
-        return 'L';
-    }
-    if (shouldGoTop && shouldGoLeft)
-    {
-        return 'J';
-    }
-
-    return null;
-}
-
-static IEnumerable<char> GetPotentialCandidates(char[][] grid, Point p)
-{
-    char GetCell(int x, int y) => (y < 0 || y >= grid.Length || x < 0 || x >= grid[0].Length) ? '#' : grid[y][x];
-
-    if (grid[p.Y][p.X] != '.')
-    {
-        yield break;
-    }
-
-    // possible symbols: '#', '.', '|', '-', 'F', '7', 'L', 'J'
-
-    char left = GetCell(p.X - 1, p.Y);
-    char right = GetCell(p.X + 1, p.Y);
-    char top = GetCell(p.X, p.Y - 1);
-    char bottom = GetCell(p.X, p.Y + 1);
-
-    bool canGoLeft = left == '.' || left == '-' || left == 'F' || left == 'L';
-    bool shouldGoLeft = left == '-' || left == 'F' || left == 'L';
-    bool canGoRight = right == '.' || right == '-' || right == '7' || right == 'J';
-    bool shouldGoRight = right == '-' || right == '7' || right == 'J';
-    bool canGoTop = top == '.' || top == '|' || top == 'F' || top == '7';
-    bool shouldGoTop = top == '|' || top == 'F' || top == '7';
-    bool canGoBottom = bottom == '.' || bottom == '|' || bottom == 'L' || bottom == 'J';
-    bool shouldGoBottom = bottom == '|' || bottom == 'L' || bottom == 'J';
-
-    if (canGoTop && canGoBottom)
-    {
-        yield return '|';
-    }
-    if (canGoLeft && canGoRight)
-    {
-        yield return '-';
-    }
-    if (canGoRight && canGoTop)
-    {
-        yield return 'L';
-    }
-    if (canGoRight && canGoBottom)
-    {
-        yield return 'F';
-    }
-    if (canGoLeft && canGoTop)
-    {
-        yield return 'J';
-    }
-    if (canGoLeft && canGoBottom)
-    {
-        yield return '7';
-    }
-}
-
-static char[][] CloneGrid(char[][] grid)
-{
-    return grid.Select(row => row.ToArray()).ToArray();
-}
-
-static long CalculateGridScore(char[][] grid)
-{
-    long totalScore = 0;
-    for (int y = 0; y < grid.Length; y++)
-    {
-        for (int x = 0; x < grid[0].Length; x++)
+        // Rule 1: every trace connects in exactly two directions
+        for (int y = 0; y < n; y++)
         {
-            int baseScore = grid[y][x] switch
+            for (int x = 0; x < m; x++)
             {
-                '|' => 2,
-                '-' => 3,
-                'F' => 5,
-                '7' => 7,
-                'L' => 11,
-                'J' => 13,
-                _ => 0
-            };
+                var p = new Point(x, y);
+                if (grid[y][x] == '#')
+                {
+                    continue;
+                }
 
-            long localScore = baseScore * (1 + y + x * 1000);
-            totalScore += localScore;
+                int connected = CountLinks(p, 1);
+                int unknown = CountLinks(p, 0);
+                int value = connected == 2 ? -1 : connected + unknown == 2 ? 1 : 0;
+                if (value == 0)
+                {
+                    continue;
+                }
+
+                for (int d = 0; d < 4; d++)
+                {
+                    SetLink(p, d, value);
+                }
+            }
+        }
+
+        // Rule 2: never close a loop that doesn't cover the whole board
+        for (int y = 0; y < n; y++)
+        {
+            for (int x = 0; x < m; x++)
+            {
+                var start = new Point(x, y);
+                if (grid[y][x] == '#' || CountLinks(start, 1) != 1)
+                {
+                    continue;
+                }
+
+                var (end, length) = FindTraceEnd(start);
+                if (length == traceCells)
+                {
+                    continue;
+                }
+
+                for (int d = 0; d < 4; d++)
+                {
+                    if (Move(start, d) == end)
+                    {
+                        SetLink(start, d, -1);
+                    }
+                }
+            }
+        }
+    } while (changed);
+
+    long result = 0;
+    for (int y = 0; y < n; y++)
+    {
+        for (int x = 0; x < m; x++)
+        {
+            var connectedDirections = Enumerable.Range(0, 4).Where(d => links[y][x][d] == 1).ToArray();
+            if (connectedDirections.Length == 2)
+            {
+                grid[y][x] = shapes.First(s => s.Value.SequenceEqual(connectedDirections)).Key;
+            }
+            result += GetScore(new Point(x, y));
         }
     }
 
-    return totalScore;
+    return result.ToString();
 }
 
 record Point(int X, int Y);
